@@ -1,0 +1,340 @@
+{
+  "bugs": [
+    {
+      "id": 1,
+      "title": "TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))",
+      "example": "const items = response.data.items; for (const item of items) { ... }",
+      "cause": "API returned null or undefined instead of an array.",
+      "bugType": "undefined-variable",
+      "fixes": [
+        "Use optional chaining: for (const item of response.data.items ?? []) { ... }",
+        "Add fallback: const items = Array.isArray(response.data.items) ? response.data.items : [];",
+        "Add API validation before rendering."
+      ],
+      "validation": {
+        "mustNotContain": ["for (const item of items)", "for (const item of response.data.items)"],
+        "mustContain": ["?? []", "Array.isArray", "items ??", "response.data.items ??", ".filter", ".map", "|| []"],
+        "optionalChaining": true
+      }
+    },
+    {
+      "id": 2,
+      "title": "TypeError: Cannot read property 'name' of undefined",
+      "example": "user.name.toLowerCase()",
+      "cause": "user or user.name is undefined.",
+      "bugType": "undefined-variable",
+      "fixes": [
+        "Optional chaining: user?.name?.toLowerCase()",
+        "Provide default values: const name = user?.name ?? \"\";",
+        "Validate props before render."
+      ],
+      "validation": {
+        "mustNotContain": ["user.name", "user.email", "user.avatar"],
+        "mustContain": ["user?.", "if (!user)", "user ??", "user ==="],
+        "optionalChaining": true,
+        "nullCheck": true
+      }
+    },
+    {
+      "id": 3,
+      "title": "Error: Maximum update depth exceeded",
+      "example": "useEffect(() => { setState(x + 1); });",
+      "cause": "State update without dependency array.",
+      "bugType": "infinite-loop",
+      "fixes": [
+        "Add dependency array: useEffect(() => { ... }, [])",
+        "Check for state changes before updating.",
+        "Move logic outside render cycle."
+      ],
+      "validation": {
+        "mustContain": ["}, [", "}, []", "useEffect(() =>"],
+        "mustNotContain": ["useEffect(() => {", "},)"],
+        "dependencyArray": true
+      }
+    },
+    {
+      "id": 4,
+      "title": "Warning: Event listener added but never removed",
+      "example": "window.addEventListener('resize', onResize);",
+      "cause": "Listeners not removed on unmount.",
+      "bugType": "memory-leak",
+      "fixes": [
+        "Return cleanup in useEffect.",
+        "Use AbortController with addEventListener.",
+        "Use passive listeners when possible."
+      ],
+      "validation": {
+        "mustContain": ["return () =>", "removeEventListener", "AbortController", "cleanup"],
+        "mustNotContain": ["addEventListener", "setInterval", "setTimeout"],
+        "cleanupFunction": true
+      }
+    },
+    {
+      "id": 5,
+      "title": "Uncaught (in promise) TypeError: Failed to fetch",
+      "example": "fetch('/api/user').then(handleUser);",
+      "cause": "No .catch() or error handling.",
+      "bugType": "async-error",
+      "fixes": [
+        "Add catch: fetch(...).catch(console.error)",
+        "Use try/catch inside async function.",
+        "Global error boundary."
+      ],
+      "validation": {
+        "mustContain": [".catch(", "try {", "catch (", "try/catch"],
+        "mustNotContain": ["fetch(", ".then(", "async", "await"],
+        "errorHandling": true
+      }
+    },
+    {
+      "id": 6,
+      "title": "ReferenceError: Cannot read property 'API_URL' of undefined",
+      "example": "const apiUrl = process.env.API_URL;",
+      "cause": "Vite/webpack didn't expose variable.",
+      "bugType": "runtime-error",
+      "fixes": [
+        "Prefix with NEXT_PUBLIC_ / VITE_ depending on framework.",
+        "Validate env variables at startup.",
+        "Provide fallback URL."
+      ],
+      "validation": {
+        "mustContain": ["VITE_", "NEXT_PUBLIC_", "??", "||", "process.env"],
+        "fallback": true
+      }
+    },
+    {
+      "id": 7,
+      "title": "Warning: Each child in a list should have a unique 'key' prop",
+      "example": "<li key={Math.random()} ...>",
+      "cause": "Keys change on every render → inconsistencies.",
+      "bugType": "missing-key",
+      "fixes": [
+        "Use stable unique IDs.",
+        "Use item.id from backend.",
+        "Generate stable UUIDs when loading items."
+      ],
+      "validation": {
+        "mustContain": ["key={", "key="],
+        "mustNotContain": ["Math.random()", "Date.now()", "index"],
+        "stableKey": true
+      }
+    },
+    {
+      "id": 8,
+      "title": "TypeError: Cannot read property 'toString' of undefined",
+      "example": "const age: number = response.age;",
+      "cause": "response.age is actually a string in production.",
+      "bugType": "type",
+      "fixes": [
+        "Use runtime validation (Zod, Yup).",
+        "Convert: Number(response.age).",
+        "Define safe-parsed types."
+      ],
+      "validation": {
+        "mustContain": ["Number(", "parseInt", "parseFloat", "String(", "toString()", "Zod", "Yup"],
+        "typeConversion": true
+      }
+    },
+    {
+      "id": 9,
+      "title": "ReferenceError: window is not defined",
+      "example": "const size = window.innerWidth;",
+      "cause": "window is not defined in SSR.",
+      "bugType": "runtime-error",
+      "fixes": [
+        "Check typeof window !== 'undefined'.",
+        "Use useEffect for client-only logic.",
+        "Conditional rendering."
+      ],
+      "validation": {
+        "mustContain": ["typeof window", "useEffect", "window !== 'undefined'"],
+        "mustNotContain": ["window.innerWidth", "window.localStorage"],
+        "ssrSafe": true
+      }
+    },
+    {
+      "id": 10,
+      "title": "Error: Maximum update depth exceeded",
+      "example": "useEffect(() => { doSomething(obj); }, [obj]);",
+      "cause": "obj reference changes every render.",
+      "bugType": "missing-dependency",
+      "fixes": [
+        "Memoize obj: useMemo(() => obj, [...])",
+        "Replace with primitive dependency.",
+        "Remove unnecessary dependencies."
+      ],
+      "validation": {
+        "mustContain": ["useMemo", "[id]", "[userId]", "}, ["],
+        "dependencyArray": true
+      }
+    },
+    {
+      "id": 11,
+      "title": "Warning: Cannot update a component while rendering a different component",
+      "example": "state.items.push(newItem); setState(state);",
+      "cause": "Mutating state directly.",
+      "bugType": "state-mutation",
+      "fixes": [
+        "Use immutable update: setState([...state.items, newItem])",
+        "Use Immer library.",
+        "Deep clone object before editing."
+      ],
+      "validation": {
+        "mustContain": ["...", "spread", "setState([...", "setState({ ..."],
+        "mustNotContain": [".push(", ".pop(", ".splice(", "state.items ="],
+        "immutable": true
+      }
+    },
+    {
+      "id": 12,
+      "title": "Module not found: Can't resolve './Component' in '/src/components'",
+      "example": "import Component from './Component';",
+      "cause": "Filename is component.tsx but import uses uppercase.",
+      "bugType": "syntax",
+      "fixes": [
+        "Fix case to match file name.",
+        "Enable case-sensitive paths in dev.",
+        "CI check for case errors."
+      ],
+      "validation": {
+        "caseSensitive": true
+      }
+    },
+    {
+      "id": 13,
+      "title": "Warning: Can't perform a React state update on an unmounted component",
+      "example": "setState(data) after component unmounted",
+      "cause": "Async callback finishes too late.",
+      "bugType": "unmount-state-update",
+      "fixes": [
+        "AbortController for fetch.",
+        "Track mounted state using a ref.",
+        "Use React Query or SWR."
+      ],
+      "validation": {
+        "mustContain": ["AbortController", "isMounted", "mounted", "useRef", "cleanup"],
+        "mustNotContain": ["setState(", "setData("],
+        "unmountProtection": true
+      }
+    },
+    {
+      "id": 14,
+      "title": "Elements in list are showing as undefined",
+      "example": "items.map(item => { item.value * 2 });",
+      "cause": "Using curly braces without return.",
+      "bugType": "logic",
+      "fixes": [
+        "Add explicit return.",
+        "Use implicit return by removing braces.",
+        "Add linter rule for no-return-undefined."
+      ],
+      "validation": {
+        "mustContain": ["return", ".map(item => item", ".map(item => ("],
+        "mustNotContain": [".map(item => { item"],
+        "returnStatement": true
+      }
+    },
+    {
+      "id": 15,
+      "title": "SyntaxError: Unexpected token in JSON at position 0",
+      "example": "const data = JSON.parse(localStorage.getItem('user'));",
+      "cause": "Stored value not valid JSON.",
+      "bugType": "runtime-error",
+      "fixes": [
+        "Use try/catch around JSON.parse.",
+        "Validate string before parsing.",
+        "Provide fallback default."
+      ],
+      "validation": {
+        "mustContain": ["try {", "catch (", "JSON.parse", "??", "|| null", "|| {}"],
+        "mustNotContain": ["JSON.parse("],
+        "errorHandling": true
+      }
+    },
+    {
+      "id": 16,
+      "title": "Warning: Cannot update during an existing state transition",
+      "example": "document.getElementById('x').innerHTML = ...",
+      "cause": "DOM mutation conflicts with React's virtual DOM.",
+      "bugType": "logic",
+      "fixes": [
+        "Use React state instead.",
+        "Wrap in useEffect and ensure element exists.",
+        "Refactor to controlled component."
+      ],
+      "validation": {
+        "mustContain": ["useState", "useEffect", "useRef", "setState"],
+        "mustNotContain": [".innerHTML =", ".innerText =", "document.getElementById"],
+        "reactState": true
+      }
+    },
+    {
+      "id": 17,
+      "title": "Build error: Bundle size exceeds limit (500KB)",
+      "example": "Importing entire lodash instead of specific function.",
+      "cause": "Unoptimized imports.",
+      "bugType": "syntax",
+      "fixes": [
+        "Use tree-shakable imports: import debounce from 'lodash/debounce'",
+        "Code splitting / lazy loading.",
+        "Analyze bundle with webpack-bundle-analyzer."
+      ],
+      "validation": {
+        "mustNotContain": ["import _ from 'lodash'", "import * from 'lodash'"],
+        "treeShakable": true
+      }
+    },
+    {
+      "id": 18,
+      "title": "Warning: Text content did not match. Server: \"...\" Client: \"...\"",
+      "example": "Date.now() inside render.",
+      "cause": "Different output server vs client.",
+      "bugType": "logic",
+      "fixes": [
+        "Run non-deterministic code in useEffect.",
+        "Use placeholders for server output.",
+        "Enable strict hydration warnings."
+      ],
+      "validation": {
+        "mustContain": ["useEffect", "useState", "Date.now()"],
+        "mustNotContain": ["Date.now()", "Math.random()"],
+        "hydrationSafe": true
+      }
+    },
+    {
+      "id": 19,
+      "title": "Warning: Stale closure detected. Component state may be outdated",
+      "example": "setData(await fetchA()); setData(await fetchB());",
+      "cause": "Latest request may resolve first or last.",
+      "bugType": "race-condition",
+      "fixes": [
+        "Use AbortController.",
+        "Track request timestamps.",
+        "Use React Query to handle concurrency."
+      ],
+      "validation": {
+        "mustContain": ["AbortController", "aborted", "cancelled", "requestId"],
+        "mustNotContain": ["setData(await fetch", "setData(fetch("],
+        "raceConditionHandling": true
+      }
+    },
+    {
+      "id": 20,
+      "title": "Uncaught TypeError: Cannot read property 'setItem' of null",
+      "example": "localStorage.setItem('x', 'y')",
+      "cause": "Some browsers block storage in incognito.",
+      "bugType": "storage-quota",
+      "fixes": [
+        "Use try/catch.",
+        "Fallback to in-memory storage.",
+        "Detect storage availability before using."
+      ],
+      "validation": {
+        "mustContain": ["try {", "catch (", "localStorage", "sessionStorage"],
+        "errorHandling": true,
+        "storageHandling": true
+      }
+    }
+  ]
+}
+
